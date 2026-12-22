@@ -29,7 +29,6 @@ header{display:flex;align-items:center;justify-content:space-between;padding:20p
 .big{font-size:clamp(44px,7vw,60px);font-weight:700;line-height:1;margin:14px 0 10px;letter-spacing:-.01em}
 .dot{width:9px;height:9px;border-radius:50%;flex:none;margin-top:7px;background:var(--mut)}.dot.buy{background:var(--buy)}.dot.sell{background:var(--sell)}
 #stale{margin-top:12px;font-size:14px;color:var(--sell)}
-#refresh.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 /* areas */
 .side{margin-top:18px}.side h3{display:flex;align-items:center;gap:8px}
 .side ul{list-style:none;margin:8px 0 0;padding:0}
@@ -94,7 +93,7 @@ input.f{font:500 17px Inter,sans-serif;width:100%;height:48px;margin-top:6px;pad
 
 </div><div class="col">
 <section class="card bias" aria-labelledby="bh">
- <div class="row"><h2 id="bh">4H bias</h2><div class="pr"><div id="px" aria-label="Live gold price from TradingView"></div><button class="round" id="refresh" aria-label="Refresh the bias and news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div></div>
+ <div class="row"><h2 id="bh">4H bias</h2><div class="pr"><div id="px" aria-label="Live gold price from TradingView"></div></div></div>
  <div class="big" id="bw">–</div>
  <p id="bt">Loading the latest reading.</p>
  <p class="sm mut" id="when" style="margin-top:8px"></p>
@@ -171,7 +170,7 @@ function drawBias(){
  if(!read){$('bt').textContent='Loading the latest reading.';return}
  const up=read.bias==1;$('bw').textContent=up?'Bullish':'Bearish';$('bw').className='big '+(up?'buy':'sell');
  $('bt').textContent=(up?'The last 4-hour close through a swing was upward':'The last 4-hour close through a swing was downward')+(read.lastBreak?', '+dt(read.lastBreak)+' '+hm(read.lastBreak):'')+'. '+(up?'Buys':'Sells')+' have the wind behind them, but the area price taps decides the trade.'+(read.since?' '+(up?'Bullish':'Bearish')+' since '+fmt(read.since,{day:'numeric',month:'long'})+'.':'');
- const p=read.price;$('when').textContent='Bias updated '+dt(read.at)+', '+hm(read.at)+'. Distances are from the price then, '+m(p,2)+'.';
+ const p=read.price;$('when').textContent='Bias updated '+dt(read.at)+', '+hm(read.at);
  const age=Date.now()-read.at,w=new Date().getDay(),old=age>5*36e5&&w>0&&w<6&&!(w==1&&new Date().getHours()<6);
  $('stale').hidden=!old;$('stale').textContent='This is '+Math.round(age/36e5)+' hours old. It updates every 4 hours on weekdays while your laptop is on.';
  const Z=read.zones||[],rows=(dir)=>Z.filter(z=>z.dir==dir).map(z=>({...z,d:dir==-1?z.bot-p:p-z.top})).sort((a,b)=>a.d-b.d).slice(0,4);
@@ -206,16 +205,15 @@ try{$('acc').value=localStorage.goldAcc||$('acc').value;$('risk').value=localSto
 const all=()=>{drawBias();drawCal();if(!$('daybox').hidden||sel.getTime())drawDay();calc()};
 all();setInterval(()=>{drawBias();calc()},6e4);
 
-// data: written by the scheduled update; refresh asks for the latest copy
 // the live price box (TradingView's own free widget)
 window.quote=()=>{const box=$('px');box.replaceChildren();const c=document.createElement('div');c.className='tradingview-widget-container';c.innerHTML='<div class="tradingview-widget-container__widget"></div>';
  const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';s.async=true;
  s.text=JSON.stringify({symbol:'OANDA:XAUUSD',width:'100%',isTransparent:true,colorTheme:document.documentElement.dataset.mode=='light'?'light':'dark',locale:'en'});c.append(s);box.append(c)};
 // bias, areas and news come from data.json, which the scheduled update rewrites
 async function load(){const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();read=d.reading||null;news=d.news||null;all()}
-$('refresh').onclick=async()=>{const b=$('refresh');if(b.classList.contains('spin'))return;b.classList.add('spin');quote();
- try{await load()}catch{$('when').textContent='Could not refresh. Check your internet and try again.'}setTimeout(()=>b.classList.remove('spin'),500)};
-quote();load().catch(()=>{$('bt').textContent='Could not load the reading. Press refresh to try again.'});
+quote();load().catch(()=>{$('bt').textContent='Could not load the reading. Check your internet.'});
+// no refresh button: the page looks for a new update by itself every 3 minutes, and when you come back to it
+const check=()=>load().catch(()=>{});setInterval(check,18e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 }</script>
 
 </body></html>
