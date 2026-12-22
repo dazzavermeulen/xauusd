@@ -1,27 +1,27 @@
 // Cloud update for the XAUUSD site, run by GitHub Actions (.github/workflows/update.yml).
-// 1. Gold 1-hour candles from OANDA (the same feed as the TradingView chart OANDA:XAUUSD), with the owner's demo-account key.
+// 1. Gold 1-hour candles from Twelve Data (XAU/USD, free account key in the TWELVEDATA_KEY secret).
 // 2. The 4H bias and the live 4H areas, worked out by desk_calc.cjs (the same rules as the tested model).
 // 3. This week's red-folder US news from Forex Factory's free weekly feed. Results ("act") already saved are kept.
-// Writes data.json. Needs OANDA_TOKEN; OANDA_HOST defaults to the demo (practice) server.
+// Writes data.json. With no key it does nothing, so the site keeps what the laptop update last sent.
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 const deskCalc = createRequire(import.meta.url)('./desk_calc.cjs');
 
-const token = process.env.OANDA_TOKEN, host = process.env.OANDA_HOST || 'https://api-fxpractice.oanda.com';
-const side = process.env.OANDA_PRICE || 'M'; // M = mid, B = bid, A = ask
-if (!token) { console.log('No OANDA_TOKEN secret yet: nothing to do.'); process.exit(0); }
+const apikey = process.env.TWELVEDATA_KEY;
+if (!apikey) { console.log('No TWELVEDATA_KEY secret yet: nothing to do.'); process.exit(0); }
 const old = fs.existsSync('data.json') ? JSON.parse(fs.readFileSync('data.json', 'utf8')) : {};
 const now = Math.floor(Date.now() / 1000);
 
 // 1-2. candles and the reading
-const r = await fetch(`${host}/v3/instruments/XAU_USD/candles?granularity=H1&count=2500&price=${side}`, {headers: {Authorization: 'Bearer ' + token}});
-if (!r.ok) { console.error('OANDA answered', r.status, (await r.text()).slice(0, 300)); process.exit(1); }
-const key = {M: 'mid', B: 'bid', A: 'ask'}[side];
-const L = (await r.json()).candles.map(c => [Math.floor(Date.parse(c.time) / 1000), +c[key].o, +c[key].h, +c[key].l, +c[key].c]);
-if (L.length < 1000) { console.error('Too few candles from OANDA:', L.length); process.exit(1); }
+const host = process.env.TWELVEDATA_HOST || 'https://api.twelvedata.com';
+const r = await fetch(`${host}/time_series?symbol=XAU/USD&interval=1h&outputsize=2500&timezone=UTC&order=asc&apikey=${apikey}`);
+const j = await r.json().catch(() => ({}));
+if (!r.ok || j.status != 'ok') { console.error('Twelve Data answered', r.status, j.code || '', j.message || ''); process.exit(1); }
+const L = j.values.map(v => [Math.floor(Date.parse(v.datetime.replace(' ', 'T') + 'Z') / 1000), +v.open, +v.high, +v.low, +v.close]);
+if (L.length < 1000) { console.error('Too few candles from Twelve Data:', L.length); process.exit(1); }
 const reading = deskCalc(L, 60, now);
-reading.symbol = 'OANDA:XAUUSD';
-reading.source = 'oanda-' + key;
+reading.symbol = 'XAU/USD';
+reading.source = 'twelvedata';
 
 // 3. news (USD, high impact), merged with what is saved
 const ev = {};
