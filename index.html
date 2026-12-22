@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark"><head><meta charset="utf-8"><title>XAUUSD</title>
+<meta name="description" content="Gold (XAUUSD) desk: live price, 4-hour bias, 4-hour sell and buy areas, red-folder news calendar, trade steps and a lot size calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22/%3E%3Cg fill=%22%23fff%22 transform=%22translate(4 4) scale(.75)%22%3E%3Crect x=%225.2%22 y=%2215%22 width=%221.6%22 height=%2215%22/%3E%3Crect x=%223%22 y=%2218%22 width=%226%22 height=%229%22 rx=%221.6%22/%3E%3Crect x=%2215.2%22 y=%228.5%22 width=%221.6%22 height=%2215%22/%3E%3Crect x=%2213%22 y=%2211.5%22 width=%226%22 height=%229%22 rx=%221.6%22/%3E%3Crect x=%2225.2%22 y=%222%22 width=%221.6%22 height=%2215%22/%3E%3Crect x=%2223%22 y=%225%22 width=%226%22 height=%229%22 rx=%221.6%22/%3E%3C/g%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#111113;--card2:#1c1c1f;--line:#2a2a2e;--ink:#f5f5f7;--mut:#8d8d93;--buy:#2fd67a;--sell:#ff554d;--glow:rgba(255,255,255,.07);color-scheme:dark}
+:root[data-mode=light]{--bg:#e8e8eb;--card:#fff;--card2:#f1f1f3;--line:#dcdce0;--ink:#0b0b0c;--mut:#6b6b72;--buy:#0a8a45;--sell:#d42a20;--glow:rgba(0,0,0,.04);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
+h2,h3,p{margin:0}h2{font-size:20px;font-weight:600;line-height:1.2}h3{font-size:15px;font-weight:600}
+.wrap{max-width:1240px;margin:auto;padding:0 16px 56px}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 2px}
+.brand{display:flex;gap:10px;align-items:center;font-size:26px;font-weight:700;letter-spacing:.02em}.brand svg{width:34px;height:34px}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,transform .1s}
+.round:hover{background:var(--card2)}.round:active{transform:scale(.94)}.round svg{width:20px;height:20px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.col{display:contents}.bias{order:1}.cal{order:2}.areas{order:3}.steps{order:4}.risk{order:5}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}.col{display:flex;flex-direction:column;gap:16px}}
+.card{background:var(--card);border-radius:26px;padding:22px}
+.mut{color:var(--mut)}.sm{font-size:14px}.buy{color:var(--buy)}.sell{color:var(--sell)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pr{display:flex;align-items:center;gap:22px}#px{width:260px;height:69px;overflow:hidden;flex:none}#px iframe{color-scheme:normal}#px .tradingview-widget-copyright{display:none}
+@media(max-width:480px){.row{flex-wrap:wrap}.pr{width:100%;justify-content:space-between}#px{flex:1;width:auto}}
+/* bias */
+.big{font-size:clamp(44px,7vw,60px);font-weight:700;line-height:1;margin:14px 0 10px;letter-spacing:-.01em}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;margin-top:7px;background:var(--mut)}.dot.buy{background:var(--buy)}.dot.sell{background:var(--sell)}
+#stale{margin-top:12px;font-size:14px;color:var(--sell)}
+#refresh.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+/* areas */
+.side{margin-top:18px}.side h3{display:flex;align-items:center;gap:8px}
+.side ul{list-style:none;margin:8px 0 0;padding:0}
+.side li{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.side li i{align-self:stretch;border-radius:4px}.side.s li i{background:var(--sell)}.side.b li i{background:var(--buy)}
+.side li b{font-weight:600;display:block}.side li small{display:block;color:var(--mut);font-size:13px}
+.tag{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.side.s .tag{background:color-mix(in srgb,var(--sell) 16%,transparent);color:var(--sell)}.side.b .tag{background:color-mix(in srgb,var(--buy) 16%,transparent);color:var(--buy)}
+/* calendar */
+.cal{background:radial-gradient(70% 160px at 50% 0,var(--glow),transparent),var(--card)}
+.calhead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center}.calhead h2{font-size:22px}
+.dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.dow{margin:22px 0 6px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em}
+.days button{position:relative;justify-self:center;width:min(52px,100%);aspect-ratio:1;margin:3px 0;border:0;border-radius:50%;background:none;color:var(--ink);font:500 17px Inter,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.days button:hover{background:var(--card2)}.days .off{color:var(--mut)}.days .out{opacity:.3}
+.days .now{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.days .sel,.days .sel:hover{background:var(--ink);color:var(--bg)}
+.days .red::after,.days .gry::after{content:"";position:absolute;left:50%;bottom:6px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--sell)}
+.days .gry::after{background:var(--mut)}.days .sel.red::after,.days .sel.gry::after{bottom:5px}
+#daybox{margin-top:14px;background:var(--card2);border-radius:18px;padding:16px;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+#daybox h3{font-size:17px}#daybox .st{display:flex;gap:8px;font-size:14px;margin-top:4px}#daybox .st .dot{margin-top:6px}
+.ev{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
+.ev+.ev{margin-top:0}.ev:last-child{padding-bottom:0}.ev time{font-weight:600}.ev p{font-weight:500}.ev small{grid-column:2;color:var(--mut);font-size:13px}
+.ev .tag{grid-column:2;justify-self:start;background:var(--card);color:var(--mut)}.ev .tag.buy{color:var(--buy);background:color-mix(in srgb,var(--buy) 14%,transparent)}.ev .tag.sell{color:var(--sell);background:color-mix(in srgb,var(--sell) 14%,transparent)}
+/* steps + risk */
+#verdict{border-radius:16px;padding:14px 16px;margin-top:14px;background:var(--card2)}#verdict.ok{background:var(--ink);color:var(--bg)}#verdict b{display:block;font-size:18px}
+#checks{list-style:none;margin:10px 0 0;padding:0;counter-reset:n}
+#checks label{display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+#checks li:first-child label{border:0}
+#checks input{appearance:none;width:24px;height:24px;margin:0;flex:none;border:1.5px solid var(--mut);border-radius:50%;display:grid;place-items:center;cursor:pointer}
+#checks input:checked{background:var(--ink);border-color:var(--ink)}#checks input:checked::after{content:"";width:7px;height:12px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+#checks input:disabled{cursor:default}#checks small{display:block;color:var(--mut);font-size:13px}
+.link{background:none;border:0;color:var(--mut);font:500 14px Inter,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;padding:0}
+label.f{display:block;font-size:14px;color:var(--mut)}
+input.f{font:500 17px Inter,sans-serif;width:100%;height:48px;margin-top:6px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);color:var(--ink)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.res div{background:var(--card2);border-radius:16px;padding:12px 14px;font-size:14px;color:var(--mut)}.res b{display:block;font-size:26px;font-weight:700;color:var(--ink);line-height:1.2}
+#cn{margin-top:12px;font-size:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><rect x="5.2" y="15" width="1.6" height="15" rx=".8"/><rect x="3" y="18" width="6" height="9" rx="1.6"/><rect x="15.2" y="8.5" width="1.6" height="15" rx=".8"/><rect x="13" y="11.5" width="6" height="9" rx="1.6"/><rect x="25.2" y="2" width="1.6" height="15" rx=".8"/><rect x="23" y="5" width="6" height="9" rx="1.6"/></svg>XAUUSD</div>
+<button class="round" id="mode" aria-label="Switch to light mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></header>
+
+<main class="grid"><div class="col">
+<section class="card cal" aria-labelledby="month">
+ <div class="calhead"><button class="round" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="month" aria-live="polite"></h2><button class="round" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ <div class="dow"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+ <div class="days" id="days"></div>
+ <div id="daybox" hidden></div>
+</section>
+
+<section class="card steps" id="plan" aria-labelledby="sh">
+ <h2 id="sh">Steps for a valid trade</h2>
+ <div id="verdict" aria-live="polite"><b id="vh"></b><span id="vp" class="sm"></span></div>
+ <ul id="checks"></ul>
+ <button class="link" id="clear">Clear my ticks</button>
+</section>
+
+</div><div class="col">
+<section class="card bias" aria-labelledby="bh">
+ <div class="row"><h2 id="bh">4H bias</h2><div class="pr"><div id="px" aria-label="Live gold price from TradingView"></div><button class="round" id="refresh" aria-label="Refresh the bias and news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div></div>
+ <div class="big" id="bw">–</div>
+ <p id="bt">Loading the latest reading.</p>
+ <p class="sm mut" id="when" style="margin-top:8px"></p>
+ <p id="stale" hidden></p>
+</section>
+
+<section class="card areas" aria-labelledby="ah">
+ <h2 id="ah">4-hour areas around price</h2><p class="sm mut" style="margin-top:4px">Wait for price to tap one, then look for a 1-hour gap off it.</p>
+ <div class="side s"><h3><span class="dot sell" style="margin:0"></span>Sells</h3><p class="sm mut">4H gaps and highs above price, where price could reject.</p><ul id="sells"></ul></div>
+ <div class="side b"><h3><span class="dot buy" style="margin:0"></span>Buys</h3><p class="sm mut">4H gaps and lows below price, where price could bounce.</p><ul id="buys"></ul></div>
+</section>
+
+<section class="card risk" aria-labelledby="rh">
+ <h2 id="rh">Risk calculator</h2>
+ <div class="fields">
+  <div style="grid-column:1/-1"><label class="f">Account size ($)<input class="f" id="acc" inputmode="decimal" value="10000"></label><div class="chips" id="accs"></div></div>
+  <div style="grid-column:1/-1"><label class="f">Risk per trade (%)<input class="f" id="risk" inputmode="decimal" value="0.5"></label><div class="chips" id="risks"></div></div>
+  <label class="f">Entry price<input class="f" id="entry" inputmode="decimal"></label>
+  <label class="f">Stop price<input class="f" id="stop" inputmode="decimal"></label>
+ </div>
+ <div class="res"><div><b id="lots">–</b>lots</div><div><b id="loss">–</b>lost if stopped</div><div><b id="tp">–</b>1:2 target</div><div><b id="win">–</b>made at target</div></div>
+ <p id="cn"></p>
+ <p class="sm mut" style="margin-top:6px">1 lot is 100 ounces. Check your broker uses the same. Spread and commission are not included.</p>
+</section>
+</div></main></div>
+
+<script>{
+const $=i=>document.getElementById(i),num=i=>parseFloat(String($(i).value).replace(/[ ,$%]/g,'')),m=(v,d=1)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}),usd=v=>'$'+m(v,0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(t,o)=>new Date(t).toLocaleString('en-GB',o),hm=t=>fmt(t,{hour:'2-digit',minute:'2-digit'}),dt=t=>fmt(t,{weekday:'short',day:'numeric',month:'short'});
+const key=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),addDay=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+let read=null,news=null,view=new Date(),sel=new Date();view.setDate(1);
+
+// theme
+const setMode=x=>{document.documentElement.dataset.mode=x;$('mode').setAttribute('aria-label',x=='dark'?'Switch to light mode':'Switch to dark mode');try{localStorage.goldMode=x}catch{};if(window.quote)quote()};
+try{setMode(localStorage.goldMode||'dark')}catch{setMode('dark')}
+$('mode').onclick=()=>setMode(document.documentElement.dataset.mode=='dark'?'light':'dark');
+
+// news
+const byDay=()=>{const M={};for(const e of news?.events||[])(M[key(new Date(e.t))]??=[]).push(e);return M};
+// only FOMC and NFP stop a trade (the owner's rule, 22 Dec 2026); ADP is not NFP
+const big=e=>/FOMC|Federal Funds Rate/i.test(e.title)||/^Non-Farm Employment Change/i.test(e.title),nm=L=>[...new Set(L.map(e=>/^Non-Farm/i.test(e.title)?'NFP':'FOMC'))].join(' and ');
+function dayInfo(d){const M=byDay(),ev=M[key(d)]||[],nx=M[key(addDay(d,1))]||[],evB=ev.filter(big),nxB=nx.filter(big),w=d.getDay(),why=[];
+ if(w<2||w>4)why.push('Not a trading day');
+ if(evB.length)why.push(nm(evB)+' today');
+ const unknown=!news||d.getTime()>news.until||addDay(d,1).getTime()<=(news.from||0); // the feed only covers this week; older weeks were never fetched
+ return{ev,nx,evB,nxB,why,ok:!why.length&&!unknown,unknown}}
+const numOf=s=>{const x=String(s||'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);if(!x)return null;const u=String(s).trim().slice(-1).toUpperCase();return +x[0]*({K:1e3,M:1e6,B:1e9,T:1e12}[u]||1)};
+function goldRead(e){if(!e.fc&&!e.prev&&!e.act)return null;if(!e.act)return e.t<Date.now()?['Result not in yet','']:null;
+ const a=numOf(e.act),f=numOf(e.fc!==''?e.fc:e.prev);if(a==null||f==null)return['Out now. Watch how price reacts',''];
+ const low=/unemployment rate|unemployment claims|jobless/i.test(e.title),s=Math.sign(a-f)*(low?-1:1);
+ return !s?['In line with forecast, no clear push','']:s>0?['Bearish for gold','sell']:['Bullish for gold','buy']}
+
+function drawCal(){const y=view.getFullYear(),mo=view.getMonth(),M=byDay(),today=key(new Date());
+ $('month').textContent=view.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+ const start=addDay(view,-((view.getDay()+6)%7)),cells=[];
+ for(let i=0;i<42;i++){const d=addDay(start,i);if(i>=35&&d.getMonth()!=mo)break;const I=dayInfo(d),k=key(d),c=[];
+  if(d.getMonth()!=mo)c.push('out');if(!I.ok)c.push('off');if(M[k])c.push(M[k].some(big)?'red':'gry');if(k==today)c.push('now');if(k==key(sel))c.push('sel');
+  cells.push(`<button class="${c.join(' ')}" data-k="${i}" aria-label="${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}${M[k]?(M[k].some(big)?', FOMC or NFP':', red-folder news'):''}" aria-pressed="${k==key(sel)}">${d.getDate()}</button>`)}
+ $('days').innerHTML=cells.join('');
+ $('days').querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=addDay(start,+b.dataset.k);if(key(d)==key(sel)&&!$('daybox').hidden){$('daybox').hidden=true;sel=new Date(0)}else{sel=d;if(d.getMonth()!=mo){view=new Date(d.getFullYear(),d.getMonth(),1)}}drawCal();drawDay()})}
+function drawDay(){const B=$('daybox');if(!sel.getTime()){B.hidden=true;return}const I=dayInfo(sel);
+ const st=I.evB.length?['sell','No trading: '+nm(I.evB)+' today']:I.why.length?['','Not a trading day']:I.unknown?['','This week’s news isn’t out yet']:['buy','Trading day'];
+ let h=`<h3>${esc(sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))}</h3><div class="st"><span class="dot ${st[0]}"></span><span>${esc(st[1])}</span></div>`;
+ if(I.ev.length)for(const e of I.ev){const r=goldRead(e),nos=!e.fc&&!e.prev&&!e.act;
+  h+=`<div class="ev"><time>${esc(hm(e.t))}</time><p>${esc(e.title)}</p><small>${nos?'Speech or statement, no number':`Forecast ${esc(e.fc||'–')} · Previous ${esc(e.prev||'–')}${e.act?' · Actual '+esc(e.act):''}`}</small>${r?`<span class="tag ${r[1]}">${esc(r[0])}</span>`:''}</div>`}
+ else h+=`<p style="margin-bottom:10px"></p>`;
+ B.innerHTML=h;B.hidden=false;B.style.animation='none';B.offsetWidth;B.style.animation=''}
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);drawCal()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);drawCal()};
+
+// bias + areas
+function drawBias(){
+ if(!read){$('bt').textContent='Loading the latest reading.';return}
+ const up=read.bias==1;$('bw').textContent=up?'Bullish':'Bearish';$('bw').className='big '+(up?'buy':'sell');
+ $('bt').textContent=(up?'The last 4-hour close through a swing was upward':'The last 4-hour close through a swing was downward')+(read.lastBreak?', '+dt(read.lastBreak)+' '+hm(read.lastBreak):'')+'. '+(up?'Buys':'Sells')+' have the wind behind them, but the area price taps decides the trade.'+(read.since?' '+(up?'Bullish':'Bearish')+' since '+fmt(read.since,{day:'numeric',month:'long'})+'.':'');
+ const p=read.price;$('when').textContent='Bias updated '+dt(read.at)+', '+hm(read.at)+'. Distances are from the price then, '+m(p,2)+'.';
+ const age=Date.now()-read.at,w=new Date().getDay(),old=age>5*36e5&&w>0&&w<6&&!(w==1&&new Date().getHours()<6);
+ $('stale').hidden=!old;$('stale').textContent='This is '+Math.round(age/36e5)+' hours old. It updates every 4 hours on weekdays while your laptop is on.';
+ const Z=read.zones||[],rows=(dir)=>Z.filter(z=>z.dir==dir).map(z=>({...z,d:dir==-1?z.bot-p:p-z.top})).sort((a,b)=>a.d-b.d).slice(0,4);
+ const li=z=>{const name=z.tf=='4H'?'4H gap':z.tf,rng=z.top==z.bot?m(z.top):m(z.bot)+' – '+m(z.top),tap=z.tap&&Date.now()-z.tap<864e5?'Tapped '+hm(z.tap)+'. Watch for a 1-hour gap.':'';
+  return `<li><i></i><span><b>${esc(rng)}</b><small>${esc(name)}${tap?' · '+esc(tap):''}</small></span><span class="tag">${z.d<=0?'Price is in it':'$'+esc(m(z.d,0))+(z.dir==-1?' above':' below')}</span></li>`};
+ const S=rows(-1),Bu=rows(1);
+ $('sells').innerHTML=S.length?S.map(li).join(''):'<li><i></i><span class="sm mut">No sell areas near price.</span></li>';
+ $('buys').innerHTML=Bu.length?Bu.map(li).join(''):'<li><i></i><span class="sm mut">No buy areas near price.</span></li>'}
+
+// steps
+const autos=[['a-day','It is Tuesday, Wednesday or Thursday'],['a-risk','Risk is 1% or less']];
+const manual=[['c-zone','Price tapped a 4H gap, or a 4H high or low','Buy off a bullish gap or a low, sell off a bearish gap or a high'],['c-fvg','A 1-hour gap formed off it','That gap is the entry'],['c-stop','The stop is past the first candle of the 1-hour gap','Below its low for a buy, above its high for a sell'],['c-leave','The target is 1:2 and I will leave it alone','No moving the stop or the target']];
+$('checks').innerHTML=autos.map(a=>`<li><label><input type="checkbox" id="${a[0]}" disabled><span>${a[1]}<small id="${a[0]}-t"></small></span></label></li>`).join('')+manual.map(a=>`<li><label><input type="checkbox" id="${a[0]}"><span>${a[1]}<small>${a[2]}</small></span></label></li>`).join('');
+function calc(){const e=num('entry'),s=num('stop'),a=num('acc'),r=num('risk'),D=Math.abs(e-s),side=s<e?1:-1,ok=e>0&&s>0&&D>0&&a>0&&r>0;let lots=0,cn='';
+ if(ok){lots=Math.floor(a*r/100/D+1e-9)/100;const L=lots*100*D;$('lots').textContent=lots.toFixed(2);$('loss').textContent='−'+usd(L);$('tp').textContent=m(e+side*2*D);$('win').textContent='+'+usd(L*2);
+  cn=lots<.01?`Even 0.01 lots risks ${usd(D)} here, more than ${r}% of the account. Skip this trade; don’t tighten the stop.`:`${side==1?'Buy':'Sell'}: stop is $${m(D)} away. You risk ${usd(L)} for ${usd(L*2)}.`}
+ else{for(const i of['lots','loss','tp','win'])$(i).textContent='–';cn='Enter your entry and stop to see the lot size.'}
+ $('cn').textContent=cn;
+ for(const[id,v]of[['accs',a],['risks',r]])$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v==v));
+ const I=dayInfo(new Date()),w=new Date().getDay(),A={'a-day':[w>1&&w<5,new Date().toLocaleDateString('en-GB',{weekday:'long'})],'a-risk':[r>0&&r<=1,(r||0)+'% of the account']};
+ for(const k in A){$(k).checked=A[k][0];$(k+'-t').textContent=A[k][1]}
+ const miss=[...autos,...manual].filter(c=>!$(c[0]).checked).length;
+ $('verdict').className=miss?'':'ok';$('vh').textContent=miss?'Not a valid trade yet':'Valid trade';$('vp').textContent=miss?`${miss} of 6 steps ${miss==1?'is':'are'} not met.`:'Every step is met. Place it as planned and leave it alone.';
+ try{localStorage.goldAcc=$('acc').value;localStorage.goldRisk=$('risk').value}catch{}}
+$('accs').innerHTML=[1000,5000,10000,25000,100000].map(v=>`<button data-v="${v}" aria-pressed="false">$${v.toLocaleString('en-US')}</button>`).join('');
+$('risks').innerHTML=[.25,.5,1,2].map(v=>`<button data-v="${v}" aria-pressed="false">${v}%</button>`).join('');
+for(const[id,f]of[['accs','acc'],['risks','risk']])$(id).onclick=e=>{const b=e.target.closest('button');if(b){$(f).value=b.dataset.v;calc()}};
+document.addEventListener('input',calc);document.addEventListener('change',calc);
+$('clear').onclick=()=>{for(const k of manual)$(k[0]).checked=false;calc()};
+try{$('acc').value=localStorage.goldAcc||$('acc').value;$('risk').value=localStorage.goldRisk||$('risk').value}catch{}
+
+const all=()=>{drawBias();drawCal();if(!$('daybox').hidden||sel.getTime())drawDay();calc()};
+all();setInterval(()=>{drawBias();calc()},6e4);
+
+// data: written by the scheduled update; refresh asks for the latest copy
+// the live price box (TradingView's own free widget)
+window.quote=()=>{const box=$('px');box.replaceChildren();const c=document.createElement('div');c.className='tradingview-widget-container';c.innerHTML='<div class="tradingview-widget-container__widget"></div>';
+ const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';s.async=true;
+ s.text=JSON.stringify({symbol:'OANDA:XAUUSD',width:'100%',isTransparent:true,colorTheme:document.documentElement.dataset.mode=='light'?'light':'dark',locale:'en'});c.append(s);box.append(c)};
+// bias, areas and news come from data.json, which the scheduled update rewrites
+async function load(){const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();read=d.reading||null;news=d.news||null;all()}
+$('refresh').onclick=async()=>{const b=$('refresh');if(b.classList.contains('spin'))return;b.classList.add('spin');quote();
+ try{await load()}catch{$('when').textContent='Could not refresh. Check your internet and try again.'}setTimeout(()=>b.classList.remove('spin'),500)};
+quote();load().catch(()=>{$('bt').textContent='Could not load the reading. Press refresh to try again.'});
+}</script>
+
+</body></html>
