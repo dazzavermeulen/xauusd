@@ -139,10 +139,10 @@ const big=e=>/FOMC|Federal Funds Rate/i.test(e.title)||/^Non-Farm Employment Cha
 function dayInfo(d){const M=byDay(),ev=M[key(d)]||[],nx=M[key(addDay(d,1))]||[],evB=ev.filter(big),nxB=nx.filter(big),w=d.getDay(),why=[];
  if(w<2||w>4)why.push('Not a trading day');
  if(evB.length)why.push(nm(evB)+' today');
- const unknown=!news||d.getTime()>news.until||addDay(d,1).getTime()<=(news.from||0); // the feed only covers this week; older weeks were never fetched
+ const unknown=!news||d.getTime()>news.until||addDay(d,1).getTime()<=(news.from||0); // outside the saved news and the official schedules
  return{ev,nx,evB,nxB,why,ok:!why.length&&!unknown,unknown}}
 const numOf=s=>{const x=String(s||'').replace(/,/g,'').match(/-?\d+(\.\d+)?/);if(!x)return null;const u=String(s).trim().slice(-1).toUpperCase();return +x[0]*({K:1e3,M:1e6,B:1e9,T:1e12}[u]||1)};
-function goldRead(e){if(!e.fc&&!e.prev&&!e.act)return null;if(!e.act)return e.t<Date.now()?['Result not in yet','']:null;
+function goldRead(e){if(!e.fc&&!e.prev&&!e.act)return null;if(!e.act)return e.t<Date.now()&&Date.now()-e.t<2592e5?['Result not in yet','']:null;
  const a=numOf(e.act),f=numOf(e.fc!==''?e.fc:e.prev);if(a==null||f==null)return['Out now. Watch how price reacts',''];
  const low=/unemployment rate|unemployment claims|jobless/i.test(e.title),s=Math.sign(a-f)*(low?-1:1);
  return !s?['In line with forecast, no clear push','']:s>0?['Bearish for gold','sell']:['Bullish for gold','buy']}
@@ -156,10 +156,10 @@ function drawCal(){const y=view.getFullYear(),mo=view.getMonth(),M=byDay(),today
  $('days').innerHTML=cells.join('');
  $('days').querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=addDay(start,+b.dataset.k);if(key(d)==key(sel)&&!$('daybox').hidden){$('daybox').hidden=true;sel=new Date(0)}else{sel=d;if(d.getMonth()!=mo){view=new Date(d.getFullYear(),d.getMonth(),1)}}drawCal();drawDay()})}
 function drawDay(){const B=$('daybox');if(!sel.getTime()){B.hidden=true;return}const I=dayInfo(sel);
- const st=I.evB.length?['sell','No trading: '+nm(I.evB)+' today']:I.why.length?['','Not a trading day']:I.unknown?['','This week’s news isn’t out yet']:['buy','Trading day'];
+ const st=I.evB.length?['sell','No trading: '+nm(I.evB)+' today']:I.why.length?['','Not a trading day']:I.unknown?['',sel.getTime()<Date.now()?'No news saved for this day':'News dates aren’t out yet']:['buy','Trading day'];
  let h=`<h3>${esc(sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))}</h3><div class="st"><span class="dot ${st[0]}"></span><span>${esc(st[1])}</span></div>`;
- if(I.ev.length)for(const e of I.ev){const r=goldRead(e),nos=!e.fc&&!e.prev&&!e.act;
-  h+=`<div class="ev"><time>${esc(hm(e.t))}</time><p>${esc(e.title)}</p><small>${nos?'Speech or statement, no number':`Forecast ${esc(e.fc||'–')} · Previous ${esc(e.prev||'–')}${e.act?' · Actual '+esc(e.act):''}`}</small>${r?`<span class="tag ${r[1]}">${esc(r[0])}</span>`:''}</div>`}
+ if(I.ev.length)for(const e of I.ev){const r=goldRead(e),nos=!e.fc&&!e.prev&&!e.act&&!e.plan,wait=e.plan&&/FOMC (Statement|Press|Meeting)/.test(e.title);
+  h+=`<div class="ev"><time>${esc(hm(e.t))}</time><p>${esc(e.title)}</p><small>${nos||wait?'Speech or statement, no number':e.plan?'Forecast comes out that week':`Forecast ${esc(e.fc||'–')} · Previous ${esc(e.prev||'–')}${e.act?' · Actual '+esc(e.act):''}`}</small>${r?`<span class="tag ${r[1]}">${esc(r[0])}</span>`:''}</div>`}
  else h+=`<p style="margin-bottom:10px"></p>`;
  B.innerHTML=h;B.hidden=false;B.style.animation='none';B.offsetWidth;B.style.animation=''}
 $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);drawCal()};
@@ -172,7 +172,7 @@ function drawBias(){
  $('bt').textContent=(up?'The last 4-hour close through a swing was upward':'The last 4-hour close through a swing was downward')+(read.lastBreak?', '+dt(read.lastBreak)+' '+hm(read.lastBreak):'')+'. '+(up?'Buys':'Sells')+' have the wind behind them, but the area price taps decides the trade.'+(read.since?' '+(up?'Bullish':'Bearish')+' since '+fmt(read.since,{day:'numeric',month:'long'})+'.':'');
  const p=read.price;$('when').textContent='Bias updated '+dt(read.at)+', '+hm(read.at);
  const age=Date.now()-read.at,w=new Date().getDay(),old=age>5*36e5&&w>0&&w<6&&!(w==1&&new Date().getHours()<6);
- $('stale').hidden=!old;$('stale').textContent='This is '+Math.round(age/36e5)+' hours old. It updates every 4 hours on weekdays while your laptop is on.';
+ $('stale').hidden=!old;$('stale').textContent='This is '+Math.round(age/36e5)+' hours old. The next update is running late.';
  const Z=read.zones||[],rows=(dir)=>Z.filter(z=>z.dir==dir).map(z=>({...z,d:dir==-1?z.bot-p:p-z.top})).sort((a,b)=>a.d-b.d).slice(0,4);
  const li=z=>{const name=z.tf=='4H'?'4H gap':z.tf,rng=z.top==z.bot?m(z.top):m(z.bot)+' – '+m(z.top),tap=z.tap&&Date.now()-z.tap<864e5?'Tapped '+hm(z.tap)+'. Watch for a 1-hour gap.':'';
   return `<li><i></i><span><b>${esc(rng)}</b><small>${esc(name)}${tap?' · '+esc(tap):''}</small></span><span class="tag">${z.d<=0?'Price is in it':'$'+esc(m(z.d,0))+(z.dir==-1?' above':' below')}</span></li>`};
@@ -210,7 +210,9 @@ window.quote=()=>{const box=$('px');box.replaceChildren();const c=document.creat
  const s=document.createElement('script');s.src='https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js';s.async=true;
  s.text=JSON.stringify({symbol:'OANDA:XAUUSD',width:'100%',isTransparent:true,colorTheme:document.documentElement.dataset.mode=='light'?'light':'dark',locale:'en'});c.append(s);box.append(c)};
 // bias, areas and news come from data.json, which the scheduled update rewrites
-async function load(){const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();read=d.reading||null;news=d.news||null;all()}
+// It is read from two places, the site and the saved copy on GitHub, and the newest wins, so a failed upload can't freeze the page.
+const grab=u=>fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+async function load(){const L=(await Promise.all([grab('data.json'),grab('https://raw.githubusercontent.com/dazzavermeulen/xauusd/main/data.json')])).filter(d=>d&&d.reading);if(!L.length)throw 0;const d=L.sort((a,b)=>b.built-a.built)[0];if(read&&d.reading.at<read.at)return;read=d.reading||null;news=d.news||null;all()}
 quote();load().catch(()=>{$('bt').textContent='Could not load the reading. Check your internet.'});
 // no refresh button: the page looks for a new update by itself every 3 minutes, and when you come back to it
 const check=()=>load().catch(()=>{});setInterval(check,18e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});

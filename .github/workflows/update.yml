@@ -1,9 +1,10 @@
-# Updates the bias, areas and news every hour while gold trades (Sunday to Friday, UTC),
-# then puts the site live. It also puts the site live after any push to main.
+# Updates the bias, areas and news while gold trades (Sunday to Friday, UTC), then puts the site live.
+# GitHub's timer often skips or delays runs, so it is asked four times an hour; update.mjs stops at once if the data is fresh.
+# It also puts the site live after any push to main.
 name: Update and deploy
 on:
   schedule:
-    - cron: '7 * * * 0-5'
+    - cron: '11,26,41,56 * * * 0-5'
   workflow_dispatch:
   push:
     branches: [main]
@@ -17,29 +18,48 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: https://dazzavermeulen.github.io/xauusd/
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Work out bias, areas and news
+        id: up
         if: github.event_name != 'push'
         run: node scripts/update.mjs
         env:
           TWELVEDATA_KEY: ${{ secrets.TWELVEDATA_KEY }}
       - name: Save data.json
-        if: github.event_name != 'push'
+        if: steps.up.outputs.changed == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json candles.json
           git diff --cached --quiet || (git commit -q -m "Update bias and news" && git pull -q --rebase && git push -q)
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+        if: github.event_name == 'push' || steps.up.outputs.changed == '1'
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push' || steps.up.outputs.changed == '1'
         with:
           path: .
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      # GitHub sometimes can't find the upload straight away, so try up to three times
+      - id: d1
+        if: github.event_name == 'push' || steps.up.outputs.changed == '1'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.d1.outcome == 'failure'
+        run: sleep 30
+      - id: d2
+        if: steps.d1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - if: steps.d2.outcome == 'failure'
+        run: sleep 90
+      - if: steps.d2.outcome == 'failure'
+        uses: actions/deploy-pages@v5
