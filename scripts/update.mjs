@@ -45,4 +45,5 @@ const keep = Date.now() - 70 * 864e5;
 const news = {at: Date.now(), from, until, events: Object.values(ev).filter(e => e.t > keep).sort((a, b) => a.t - b.t)};
 
 fs.writeFileSync('data.json', JSON.stringify({reading, news, built: Date.now()}));
+fs.writeFileSync('candles.json', JSON.stringify(L.slice(-300))); // the last 300 hourly candles, for checking against TradingView
 console.log(`bias ${reading.bias} price ${reading.price} areas ${reading.zones.length} news ${news.events.length} candles ${L.length}`);
