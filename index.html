@@ -134,7 +134,7 @@ $('mode').onclick=()=>setMode(document.documentElement.dataset.mode=='dark'?'lig
 
 // news
 const byDay=()=>{const M={};for(const e of news?.events||[])(M[key(new Date(e.t))]??=[]).push(e);return M};
-// only FOMC and NFP stop a trade (the owner's rule, 22 Dec 2026); ADP is not NFP
+// only FOMC and NFP stop a trade; anything to do with FOMC counts, minutes included (the owner's rule, 22 Dec 2026); ADP is not NFP
 const big=e=>/FOMC|Federal Funds Rate/i.test(e.title)||/^Non-Farm Employment Change/i.test(e.title),nm=L=>[...new Set(L.map(e=>/^Non-Farm/i.test(e.title)?'NFP':'FOMC'))].join(' and ');
 function dayInfo(d){const M=byDay(),ev=M[key(d)]||[],nx=M[key(addDay(d,1))]||[],evB=ev.filter(big),nxB=nx.filter(big),w=d.getDay(),why=[];
  if(w<2||w>4)why.push('Not a trading day');
@@ -158,8 +158,8 @@ function drawCal(){const y=view.getFullYear(),mo=view.getMonth(),M=byDay(),today
 function drawDay(){const B=$('daybox');if(!sel.getTime()){B.hidden=true;return}const I=dayInfo(sel);
  const st=I.evB.length?['sell','No trading: '+nm(I.evB)+' today']:I.why.length?['','Not a trading day']:I.unknown?['',sel.getTime()<Date.now()?'No news saved for this day':'News dates aren’t out yet']:['buy','Trading day'];
  let h=`<h3>${esc(sel.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))}</h3><div class="st"><span class="dot ${st[0]}"></span><span>${esc(st[1])}</span></div>`;
- if(I.ev.length)for(const e of I.ev){const r=goldRead(e),nos=!e.fc&&!e.prev&&!e.act&&!e.plan,wait=e.plan&&/FOMC (Statement|Press|Meeting)/.test(e.title);
-  h+=`<div class="ev"><time>${esc(hm(e.t))}</time><p>${esc(e.title)}</p><small>${nos||wait?'Speech or statement, no number':e.plan?'Forecast comes out that week':`Forecast ${esc(e.fc||'–')} · Previous ${esc(e.prev||'–')}${e.act?' · Actual '+esc(e.act):''}`}</small>${r?`<span class="tag ${r[1]}">${esc(r[0])}</span>`:''}</div>`}
+ if(I.ev.length)for(const e of I.ev){const r=goldRead(e),nos=!e.fc&&!e.prev&&!e.act&&!e.plan,wait=e.plan&&/FOMC/.test(e.title);
+  h+=`<div class="ev"><time>${e.allday?'All day':esc(hm(e.t))}</time><p>${esc(e.title)}</p><small>${nos||wait?'Speech or statement, no number':e.plan?'Forecast comes out that week':`Forecast ${esc(e.fc||'–')} · Previous ${esc(e.prev||'–')}${e.act?' · Actual '+esc(e.act):''}`}</small>${r?`<span class="tag ${r[1]}">${esc(r[0])}</span>`:''}</div>`}
  else h+=`<p style="margin-bottom:10px"></p>`;
  B.innerHTML=h;B.hidden=false;B.style.animation='none';B.offsetWidth;B.style.animation=''}
 $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);drawCal()};
